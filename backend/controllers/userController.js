@@ -8,7 +8,7 @@ export const getUserCreations = async (req,res) =>{
 
         res.json({
             success : true,
-            creations
+            creations: creations.rows
         });
 
     }catch (err){
@@ -21,10 +21,8 @@ export const getUserCreations = async (req,res) =>{
 
 export const getPusblishedCreations = async (req,res) =>{
     try {
-        console.log("Controller reached");
 
-        const creations = await pool.query(`SELECT * FROM "Creations" WHERE published = true ORDER BY created_at DESC`);
-        console.log("Database query succeeded");
+        const creations = await pool.query(`SELECT * FROM "Creations" WHERE publish = true ORDER BY created_at DESC`);
 
         res.json({
             success : true,
@@ -46,38 +44,34 @@ export const toggleLikeCreations = async (req,res) =>{
         const {userId} = req.auth();
         const {id} = req.body;
 
-        const [creation ] = await pool.query(`select * from "Creations" where id = $1`,[id]);
-
-        if(!creation){
-            return res.json({
+        if (!id) {
+            return res.status(400).json({
                 success: false,
-                message: "Creation not found"
+                message: "Creation ID is required"
             })
         }
 
-        const currentLikes = creation.likes;
-        const userIdStr = userId.toString();
+        const result = await pool.query(
+            `UPDATE "Creations"
+             SET likes = CASE
+                 WHEN $1 = ANY(likes) THEN array_remove(likes, $1)
+                 ELSE array_append(likes, $1)
+             END
+             WHERE id = $2
+             RETURNING likes`,
+            [userId, id]
+        );
 
-        let updatedLikes;
-        let message;
-
-        if(!currentLikes.includes(userIdStr)){
-            updatedLikes = currentLikes.filter( (user) => user !== userIdStr);
-            message = "creation Unliked"
-        }else{
-            updatedLikes = [...currentLikes,userIdStr]
-            message = "creation liked";
+        if (result.rowCount === 0) {
+            return res.status(404).json({
+                success: false,
+                message: "Creation not found"
+            });
         }
-
-        const formattedArray = `{${updatedLikes.join(",")}}`;
-
-
-        await pool.query(`update "Creations" set likes = $1::text[] where id = $2`,[formattedArray,id]);
-
 
         res.json({
             success : true,
-            message
+            message: result.rows[0].likes.includes(userId) ? "Creation liked" : "Creation unliked"
         });
         
     }catch (err){

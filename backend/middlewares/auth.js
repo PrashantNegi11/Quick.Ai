@@ -3,7 +3,19 @@ import { clerkClient } from "@clerk/express";
 export const auth = async (req,res,next) => {
 
     try{
-        const {userId,has} = await req.auth();
+        const authState = await req.auth();
+        const {userId,has} = authState;
+
+        if(!userId){
+            const {reason} = authState.debug();
+            console.warn("Clerk authentication rejected:", reason ?? "unknown");
+            return res.status(401).json({
+                success: false,
+                message: "Authentication required",
+                authReason: reason ?? "unknown"
+            });
+        }
+
         const hasPremiumPlan = await has({plan:'premium'});
 
         const user = await clerkClient.users.getUser(userId);

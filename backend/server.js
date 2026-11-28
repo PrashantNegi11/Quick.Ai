@@ -12,14 +12,14 @@ const port = process.env.PORT || 3000;
 
 app.use(express.json());
 app.use(cors());
-app.use(clerkMiddleware());
+app.use(clerkMiddleware({clockSkewInMs: 120_000}));
 
 app.get("/", (req, res) => {
     res.send("server is live");
 });
 
 app.use("/api/ai", aiRouter);
-app.use("api/user",userRouter);
+app.use("/api/user",userRouter);
 app.listen(port, () => {
     console.log(`server running at ${port}`);
 });
