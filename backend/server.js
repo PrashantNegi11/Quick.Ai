@@ -23,3 +23,4 @@ app.use("/api/user",userRouter);
 app.listen(port, () => {
     console.log(`server running at ${port}`);
 });
+export default app;
