@@ -5,8 +5,7 @@ import axios from "axios";
 import {v2 as cloudinary} from "cloudinary";
 import 'dotenv/config'
 import fs from "fs";
-import { PDFParse } from "pdf-parse";
-
+import pdf from "pdf-parse";
 const AI = new OpenAI({
     apiKey: process.env.GEMINI_API_KEY,
     baseURL: "https://generativelanguage.googleapis.com/v1beta/openai/"
@@ -265,9 +264,7 @@ export const reviewResume = async (req, res) => {
 
         const dataBuffer = fs.readFileSync(resume.path);
 
-        const parser = new PDFParse({ data: dataBuffer });
-        const pdfData = await parser.getText();
-        await parser.destroy();
+        const pdfData = await pdf(dataBuffer);
         const prompt = `Review the following resume and provide constructive feedback on its strengths, weaknesses, and areas for imporvement. Resume Content: \n\n ${pdfData.text}`
 
 
